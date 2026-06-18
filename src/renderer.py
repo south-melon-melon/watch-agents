@@ -9,11 +9,14 @@ except ImportError:
 
 from .models import StateEvent, TraeInstance
 
-# 状态颜色(ANSI escape codes)
-_COLORS = {
-    "IDLE": "\033[33m",      # 黄色
-    "WORKING": "\033[32m",   # 绿色
-    "OTHER": "\033[31m",     # 红色
+# 状态背景色 + 粗体白字(高对比度)
+# IDLE:    亮黄背景 + 黑色粗体字
+# WORKING: 亮绿背景 + 黑色粗体字
+# OTHER:   亮红背景 + 白色粗体字
+_BG_COLORS = {
+    "IDLE": "\033[1;30;103m",    # 粗体 + 黑字 + 亮黄背景
+    "WORKING": "\033[1;30;102m", # 粗体 + 黑字 + 亮绿背景
+    "OTHER": "\033[1;37;101m",   # 粗体 + 白字 + 亮红背景
 }
 _RESET = "\033[0m"
 
@@ -25,7 +28,7 @@ class AnsiRenderer:
     多实例模式: render_all() 多行原地刷新
 
     渲染格式: [14:32:07] ● WORKING   (AGENT) | TRAE
-    颜色: IDLE 黄 / WORKING 绿 / OTHER 红
+    颜色: IDLE 亮黄背景黑字 / WORKING 亮绿背景黑字 / OTHER 亮红背景白字
     """
 
     def __init__(self, no_color: bool = False):
@@ -69,10 +72,10 @@ class AnsiRenderer:
         label_suffix = f" · {state.label}" if state.label else ""
         mode_str = f" ({state.mode})" if state.mode else ""
 
-        # 颜色包裹状态文本
+        # 背景色 + 粗体包裹状态文本
         if not self.no_color:
-            color = _COLORS.get(status, "")
-            status = f"{color}{status}{_RESET}"
+            color = _BG_COLORS.get(status, "")
+            status = f"{color} {status} {_RESET}"
 
         # 多实例模式: 行尾加产品标识
         product_str = f" | {instance.product}" if product_suffix and instance else ""
