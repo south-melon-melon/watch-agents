@@ -79,5 +79,3 @@ CLI Entry (main.py / watch_agents.py)
 
 - [需求和分析](docs/需求和分析.md)
 - [技术调研](docs/技术调研.md)
-- [实施计划 - 核心链路](docs/实施计划-核心链路.md)
-- [实施计划 - 完整 CLI](docs/实施计划-完整CLI.md)
