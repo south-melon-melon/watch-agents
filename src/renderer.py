@@ -39,33 +39,52 @@ class AnsiRenderer:
         """原地刷新渲染单个状态(单实例模式,向后兼容)。"""
         self._render_line(state, instance, clear_previous=True)
 
-    def render_all(self, states: dict[str, StateEvent], instances: dict[str, TraeInstance]) -> None:
+    def render_all(
+        self,
+        states: dict[str, StateEvent],
+        instances: dict[str, TraeInstance] | None = None,
+        order: list[str] | None = None,
+    ) -> None:
         """原地刷新渲染所有实例状态(多实例模式)。
 
         Args:
             states: {product: StateEvent},如 {"TRAE": state1, "TRAE-CN": state2}
             instances: {product: TraeInstance}
+            order: 固定输出顺序,如 ["TRAE", "TRAE-CN", "CODEX-CLI", "CLAUDE-CLI"]
         """
+        instances = instances or {}
         # 清空上次的所有行
         self._clear_lines(self._last_line_count)
 
-        # 按产品名排序,保证输出顺序稳定(TRAE 在前)
-        products = sorted(states.keys())
+        products = order if order is not None else sorted(states.keys())
         for product in products:
             state = states[product]
             instance = instances.get(product)
-            self._render_line(state, instance, clear_previous=False, product_suffix=True)
+            self._render_line(
+                state,
+                instance,
+                clear_previous=False,
+                product_suffix=True,
+                product_name=product,
+            )
 
         self._last_line_count = len(products)
         sys.stdout.flush()
 
-    def _render_line(self, state: StateEvent, instance: TraeInstance | None,
-                     clear_previous: bool, product_suffix: bool = False) -> None:
+    def _render_line(
+        self,
+        state: StateEvent,
+        instance: TraeInstance | None,
+        clear_previous: bool,
+        product_suffix: bool = False,
+        product_name: str | None = None,
+    ) -> None:
         """渲染单行状态。
 
         Args:
             clear_previous: 是否清空上一行(单实例模式用)
             product_suffix: 是否在行尾显示产品名(多实例模式用)
+            product_name: 无 instance 时使用的产品名
         """
         timestamp_str = state.timestamp.strftime("%H:%M:%S")
         status = state.status
@@ -78,7 +97,8 @@ class AnsiRenderer:
             status = f"{color} {status} {_RESET}"
 
         # 多实例模式: 行尾加产品标识
-        product_str = f" | {instance.product}" if product_suffix and instance else ""
+        name = instance.product if instance else product_name
+        product_str = f" | {name}" if product_suffix and name else ""
 
         line = f"[{timestamp_str}] ● {status:20s}{label_suffix}{mode_str}{product_str}"
 

@@ -29,6 +29,18 @@ class StateMachine:
         """返回当前状态。"""
         return self._current
 
+    def set_state(
+        self, status: str, label: str = "", mode: str | None = None
+    ) -> None:
+        """外部直接覆盖当前状态。
+
+        用于数据源不可用等无法由 RawEvent 推断的情形,
+        例如未发现 CLI 会话日志时设为 OTHER · 未发现数据源。
+        """
+        self._current = StateEvent(
+            status=status, label=label, timestamp=datetime.now(), mode=mode
+        )
+
     def feed(self, event: RawEvent) -> StateEvent | None:
         """喂入一个原始事件。
 

@@ -176,6 +176,56 @@ src/
 
 1. **渲染必须与事件读取解耦**(重要): 初版主循环完全由事件驱动(`for event in source.start()`),AI 空闲无新事件时 `source.start()` 阻塞在 sleep,导致状态行永不刷新,违反 §2.2 的 1Hz 持续刷新要求。修正为: 后台线程读日志喂状态机,主线程按固定频率渲染当前状态。用 `threading.Lock` 保护状态机的并发读写。
 
+## 下一阶段扩展: Agent 四工具监控 ✅
+
+已在 v1 CLI 基础上完成从 TRAE 专用监控到 Agent 工具监控的扩展。
+
+### 目标
+
+固定展示四类工具状态:
+
+```text
+TRAE
+TRAE-CN
+CODEX-CLI
+CLAUDE-CLI
+```
+
+找不到数据源时不退出,对应行显示 `OTHER · 未发现数据源`。
+
+### 实现内容
+
+- [x] 将入口从 `watch_trae.py` 改为 `watch_agents.py`,旧入口不保留兼容别名。
+- [x] `src/main.py` 改为固定四工具监控循环,移除 `--multi` 入口分支。
+- [x] 新增 `src/monitors.py`,把 TRAE / TRAE-CN 的现有日志监控包装为统一 Monitor。
+- [x] 新增 `src/cli_source.py`,实现 CODEX-CLI / CLAUDE-CLI 只读会话 JSONL 监控。
+- [x] 新增 `src/process_probe.py`,在 CLI 会话日志缺失时通过 Windows 进程名做兜底判定。
+- [x] `src/renderer.py` 支持固定输出顺序和无 `TraeInstance` 的产品名渲染。
+- [x] `src/state_machine.py` 增加 `set_state`,用于未发现数据源等无法由 RawEvent 推断的状态。
+- [x] 更新 `README.md`、`docs/需求和分析.md`、`docs/技术调研.md` 记录新行为和技术路径。
+
+### 状态判定策略
+
+| 工具 | 主数据源 | 兜底策略 | 数据源缺失 |
+|---|---|---|---|
+| TRAE | `%APPDATA%\Trae\logs\**\Modular\ai-agent_*_stdout.log` | 无 | `OTHER · 未发现数据源` |
+| TRAE-CN | `%APPDATA%\Trae CN\logs\**\Modular\ai-agent_*_stdout.log` | 无 | `OTHER · 未发现数据源` |
+| CODEX-CLI | `CODEX_HOME` 或 `~/.codex` 下的 `.jsonl` 会话文件 | 进程名包含 `codex` | `OTHER · 未发现数据源` |
+| CLAUDE-CLI | `~/.claude/projects` 或 `~/.claude` 下的 `.jsonl` transcript | 进程名包含 `claude` | `OTHER · 未发现数据源` |
+
+CLI 工具当前采用保守只读策略: 最近会话 JSONL 在短窗口内有写入时显示 `WORKING`,否则显示 `IDLE`;无日志但发现进程时显示 `OTHER · 运行中/状态未知`。
+
+### 验证结果
+
+已通过以下命令验证:
+
+```bash
+python -m compileall src watch_agents.py
+python watch_agents.py --no-color --interval 0.2 --max-seconds 0.6
+```
+
+短时运行输出确认固定四行展示正常,CODEX / CLAUDE 数据源缺失或历史 transcript 场景均能兜底显示。
+
 ## 验收标准
 
 1. ✅ 运行 `python -m src.main` 后,终端单行原地刷新显示 TRAE AI 状态
