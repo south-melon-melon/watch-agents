@@ -95,9 +95,9 @@ class FloatingPanel:
         outer = tk.Frame(self._root, bg="#2B2B2B")
         outer.pack(fill=tk.BOTH, expand=True)
 
-        # 居中容器
+        # 内容容器
         self._center_frame = tk.Frame(outer, bg="#2B2B2B")
-        self._center_frame.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
+        self._center_frame.place(x=8, y=8, anchor=tk.NW)
 
         # 创建四行
         for name in self._order:
@@ -348,7 +348,7 @@ class FloatingPanel:
                 value=opacity,
                 command=lambda o=opacity: self._set_opacity(o),
             )
-        menu.add_cascade(label="透明度", menu=opacity_menu)
+        menu.add_cascade(label="不透明度", menu=opacity_menu)
 
         menu.add_separator()
         menu.add_command(label="退出", command=self.stop)
