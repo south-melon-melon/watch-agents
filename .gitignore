@@ -31,5 +31,6 @@ build-venv/
 # UPX
 upx-*/
 
+
 # Local floating panel config
 config/floating.json
